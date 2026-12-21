@@ -13,8 +13,10 @@ mkdir -p "$DIST_DIR"
 export AR="/usr/local/opt/llvm/bin/llvm-ar"
 
 echo "📦 Building macOS Intel (x86_64-apple-darwin)..."
+# Where cargo builds (Work/.cargo/config.toml shares one folder; else ./target).
+BUILT=$(cargo metadata --no-deps --format-version 1 < /dev/null | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
 cargo build --release --target x86_64-apple-darwin
-cp "target/x86_64-apple-darwin/release/$PROJECT_NAME" "$DIST_DIR/$PROJECT_NAME-macos"
+cp "$BUILT/x86_64-apple-darwin/release/$PROJECT_NAME" "$DIST_DIR/$PROJECT_NAME-macos"
 
 file "$DIST_DIR/$PROJECT_NAME-macos"
 

@@ -87,14 +87,16 @@ export AR="/usr/local/opt/llvm/bin/llvm-ar"
 # ---------------- macOS (universal) ----------------
 msg "📦 Building universal macOS binary…"
 rustup target add aarch64-apple-darwin x86_64-apple-darwin >/dev/null 2>&1 || true
+# Where cargo builds (Work/.cargo/config.toml shares one folder; else ./target).
+BUILT=$(cargo metadata --no-deps --format-version 1 < /dev/null | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
 cargo build --release --target aarch64-apple-darwin
 cargo build --release --target x86_64-apple-darwin
 
 MAC_UNI="$DIST_DIR/$PROJECT_NAME-macos"
 lipo -create \
   -output "$MAC_UNI" \
-  "target/aarch64-apple-darwin/release/$PROJECT_NAME" \
-  "target/x86_64-apple-darwin/release/$PROJECT_NAME"
+  "$BUILT/aarch64-apple-darwin/release/$PROJECT_NAME" \
+  "$BUILT/x86_64-apple-darwin/release/$PROJECT_NAME"
 
 strip_safe "$MAC_UNI" macos
 file "$MAC_UNI"
@@ -104,7 +106,7 @@ msg "🐧 Building for Linux (x86_64-unknown-linux-musl)…"
 rustup target add x86_64-unknown-linux-musl >/dev/null 2>&1 || true
 cargo build --release --target x86_64-unknown-linux-musl
 LIN_BIN="$DIST_DIR/$PROJECT_NAME-linux"
-cp "target/x86_64-unknown-linux-musl/release/$PROJECT_NAME" "$LIN_BIN"
+cp "$BUILT/x86_64-unknown-linux-musl/release/$PROJECT_NAME" "$LIN_BIN"
 strip_safe "$LIN_BIN" linux
 file "$LIN_BIN"
 
@@ -113,7 +115,7 @@ msg "🪟 Building for Windows (x86_64-pc-windows-gnu)…"
 rustup target add x86_64-pc-windows-gnu >/dev/null 2>&1 || true
 cargo build --release --target x86_64-pc-windows-gnu
 WIN_EXE="$DIST_DIR/$PROJECT_NAME-windows.exe"
-cp "target/x86_64-pc-windows-gnu/release/$PROJECT_NAME.exe" "$WIN_EXE"
+cp "$BUILT/x86_64-pc-windows-gnu/release/$PROJECT_NAME.exe" "$WIN_EXE"
 strip_safe "$WIN_EXE" windows
 maybe_upx "$WIN_EXE"
 file "$WIN_EXE"
